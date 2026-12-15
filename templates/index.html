@@ -295,7 +295,7 @@ body {
   <div class="topbar">
     <div class="topbar-left">
       <div class="station-id">WX&#x2011;32 &nbsp;/&nbsp; STATION&#x2011;01</div>
-      <div class="fw-tag">FW v2.4.1</div>
+      <div class="fw-tag">ARDUINO FW</div>
     </div>
     <div class="topbar-right">
       <div class="live-pill" id="live-pill">
@@ -404,7 +404,7 @@ body {
       <div class="instr-small">
         <div class="instr-small-tag">VCC rail &nbsp;/&nbsp; 3V3</div>
         <div class="instr-small-val" id="vcc-val">&#x2014;</div>
-        <div class="instr-small-unit">VOLTS &nbsp;&bull;&nbsp; 3V3 REGULATED</div>
+        <div class="instr-small-unit" id="vcc-unit">NOT MEASURED BY CURRENT FIRMWARE</div>
         <div class="vcc-rail" id="vcc-rail" aria-hidden="true">
           <div class="vcc-seg"></div><div class="vcc-seg"></div><div class="vcc-seg"></div>
           <div class="vcc-seg"></div><div class="vcc-seg"></div><div class="vcc-seg"></div>
@@ -431,7 +431,7 @@ body {
     <div class="status-divider"></div>
     <div class="status-item">
       <div class="status-key">Sensor ID</div>
-      <div class="status-val">DHT22&#x2011;0x4A</div>
+      <div class="status-val">DHT22 &bull; GPIO&nbsp;4</div>
     </div>
     <div class="status-divider"></div>
     <div class="status-item">
@@ -460,7 +460,7 @@ body {
     <span>SENSOR &nbsp;<span class="coord-val">DHT22</span></span>
     <span>PROTOCOL &nbsp;<span class="coord-val">HTTP POST</span></span>
     <span>INTERVAL &nbsp;<span class="coord-val">300 s</span></span>
-    <span style="margin-left:auto;">ESP32&#x2011;WROOM&#x2011;32 &nbsp;&bull;&nbsp; FW v2.4.1</span>
+    <span style="margin-left:auto;">ESP32&#x2011;WROOM&#x2011;32 &nbsp;&bull;&nbsp; ARDUINO FW</span>
   </div>
 
 </div>
@@ -514,7 +514,8 @@ function dewPoint(f, rh) {
 function absHumidity(f, rh) {
   const c  = toC(f);
   const es = 6.112 * Math.exp((17.67 * c) / (c + 243.5));
-  return (es * rh / 100 * 2165) / (273.15 + c);
+  // Vapour pressure in hPa -> g/m^3: 216.7 * e / T(K)
+  return (es * rh / 100 * 216.7) / (273.15 + c);
 }
 
 function condition(f, rh) {
@@ -662,6 +663,7 @@ function render(data, totalReadings) {
   
   if (typeof vcc === 'number' && Number.isFinite(vcc)) {
     document.getElementById('vcc-val').textContent = vcc.toFixed(2);
+    document.getElementById('vcc-unit').textContent = 'VOLTS \u2022 REPORTED BY DEVICE';
   
     const vccPct = Math.min(1, Math.max(0, (vcc - 2.8) / 0.8));
     const litCount = Math.round(vccPct * segs.length);
@@ -677,6 +679,7 @@ function render(data, totalReadings) {
     });
   } else {
     document.getElementById('vcc-val').textContent = '—';
+    document.getElementById('vcc-unit').textContent = 'NOT MEASURED BY CURRENT FIRMWARE';
   }
 
   // uptime
