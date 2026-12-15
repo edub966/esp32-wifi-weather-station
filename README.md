@@ -2,7 +2,9 @@
 
 A full-stack IoT weather station built with an ESP32 microcontroller and DHT22 sensor. The ESP32 reads temperature and humidity every 5 minutes and POSTs the data over Wi-Fi to a local Flask backend, which stores readings in SQLite and serves a live dashboard.
 
-![Weather Station Dashboard](screenshots/dashboard.png)
+![Weather station dashboard](screenshots/dashboard-sample.png)
+
+*Dashboard rendered locally from sample readings posted in the firmware's payload format (temperature, humidity, RSSI, uptime). It is a UI preview, not a capture of live sensor data.*
 
 ---
 
@@ -35,7 +37,7 @@ The ESP32 and the host machine sit on the same local network. Flask listens on `
 ## Features
 
 - **Real sensor data** — temperature (°F/°C), humidity, heat index, dew point, absolute humidity
-- **Live ESP32 diagnostics** — WiFi RSSI signal strength, VCC rail voltage, device uptime
+- **ESP32 diagnostics** — Wi-Fi RSSI signal strength and device uptime. The dashboard has a VCC panel, but the current firmware does not measure supply voltage, so it shows "not measured"
 - **Industrial dashboard UI** — radar sweep animation, RSSI signal bars, humidity gauge, sparklines, warning states
 - **°F / °C toggle** — all computed values update instantly
 - **Heat index alert** — visual warning badge triggers above 91°F
@@ -47,7 +49,7 @@ The ESP32 and the host machine sit on the same local network. Flask listens on `
 ## Project structure
 
 ```
-esp32-weather-station/
+esp32-wifi-weather-station/
 ├── app.py                  # Flask routes — POST /readings, GET /readings, GET /latest
 ├── database.py             # SQLite init, insert, and query functions
 ├── templates/
@@ -55,7 +57,9 @@ esp32-weather-station/
 ├── firmware/
 │   └── weather_station.ino # ESP32 Arduino sketch
 ├── screenshots/
-│   └── dashboard.png
+│   ├── dashboard-sample.png
+│   ├── dashboard.png       # earlier capture; predates the absolute-humidity fix
+│   └── dashboardC.png
 └── .gitignore
 ```
 
@@ -75,8 +79,8 @@ esp32-weather-station/
 
 ```bash
 # Clone the repo
-git clone https://github.com/YOUR_USERNAME/esp32-weather-station.git
-cd esp32-weather-station
+git clone https://github.com/edub966/esp32-wifi-weather-station.git
+cd esp32-wifi-weather-station
 
 # Create and activate virtual environment
 python -m venv venv
@@ -121,7 +125,21 @@ The DHT22 breakout module has the pull-up resistor built in. If using a raw 4-pi
 | `/readings` | GET | All stored readings as JSON |
 | `/latest` | GET | Most recent reading as JSON |
 
-### Reading schema
+### Payload sent by the firmware (`POST /readings`)
+
+```json
+{
+  "temperature_c": 22.8,
+  "temperature_f": 73.0,
+  "humidity": 58.4,
+  "rssi": -67,
+  "uptime": 3600
+}
+```
+
+`temperature_c`, `temperature_f` and `humidity` are required. `rssi`, `uptime` and `vcc` are optional. The backend still accepts and stores `vcc` for firmware that measures it, but the included sketch does not send it.
+
+### Stored reading (`GET /latest`, `GET /readings`)
 
 ```json
 {
@@ -130,8 +148,10 @@ The DHT22 breakout module has the pull-up resistor built in. If using a raw 4-pi
   "temperature_f": 73.0,
   "humidity": 58.4,
   "rssi": -67,
-  "vcc": 3.3,
+  "vcc": null,
   "uptime": 3600,
   "timestamp": "2025-06-15T14:32:10.441"
 }
 ```
+
+`timestamp` is the server's local time when the reading arrived. Heat index, dew point and absolute humidity are computed in the browser.
